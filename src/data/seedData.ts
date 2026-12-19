@@ -1,0 +1,272 @@
+import type {
+  BudgetRecord,
+  HistoricalMonthPoint,
+  RecurringBillRecord,
+  SavingsGoalRecord,
+  TransactionRecord,
+  UserProfileRecord,
+} from '../types';
+
+export const GENERATED_IMAGES = {
+  onboardingTrack: '/src/assets/images/onboarding_track_expenses_1797657831619.jpg',
+  avatarPriya: '/src/assets/images/avatar_priya_1797657831850.jpg',
+} as const;
+
+export const DEFAULT_REFERENCE_DATE = '2026-12-18';
+export const DEFAULT_MONTH_KEY = '2026-12';
+
+export const HISTORICAL_MONTHS: HistoricalMonthPoint[] = [
+  { label: 'Jul', income: 92000, expense: 48200 },
+  { label: 'Aug', income: 96000, expense: 43500 },
+  { label: 'Sep', income: 98000, expense: 46100 },
+  { label: 'Oct', income: 91000, expense: 52400 },
+  { label: 'Nov', income: 108000, expense: 49800 },
+  { label: 'Dec', income: 115000, expense: 42380 },
+];
+
+export const DEMO_PROFILE: UserProfileRecord = {
+  ownerId: 'demo-user',
+  displayName: 'Priya Nair',
+  email: 'priya.nair@paisaflow.in',
+  phone: '+91 98201 44510',
+  currency: 'INR',
+  theme: 'light',
+  pinEnabled: false,
+  monthlyBudgetLimit: 60000,
+  seededDemo: true,
+  photoURL: GENERATED_IMAGES.avatarPriya,
+};
+
+export function createStarterTransactions(ownerId: string): TransactionRecord[] {
+  return [
+    {
+      id: 'tx-zepto-18',
+      ownerId,
+      type: 'expense',
+      amount: 845,
+      title: 'Zepto Groceries',
+      category: 'Groceries',
+      paymentMethod: 'UPI',
+      date: '2026-12-18',
+      time: '10:15',
+      notes: 'Weekly vegetables, milk, and oats',
+    },
+    {
+      id: 'tx-swiggy-17',
+      ownerId,
+      type: 'expense',
+      amount: 1240,
+      title: 'Swiggy Instamart',
+      category: 'Food & Dining',
+      paymentMethod: 'UPI',
+      date: '2026-12-17',
+      time: '20:40',
+      notes: 'Dinner order and snacks',
+    },
+    {
+      id: 'tx-metro-17',
+      ownerId,
+      type: 'expense',
+      amount: 60,
+      title: 'Mumbai Metro',
+      category: 'Transportation',
+      paymentMethod: 'UPI',
+      date: '2026-12-17',
+      time: '18:15',
+      notes: 'Andheri to BKC return trip',
+    },
+    {
+      id: 'tx-jiofiber-15',
+      ownerId,
+      type: 'expense',
+      amount: 1179,
+      title: 'JioFiber Broadband',
+      category: 'Bills & Utilities',
+      paymentMethod: 'Bank Transfer',
+      date: '2026-12-15',
+      time: '09:30',
+      notes: 'Monthly 150 Mbps home fiber plan',
+    },
+    {
+      id: 'tx-razorpay-14',
+      ownerId,
+      type: 'income',
+      amount: 45000,
+      title: 'Razorpay Retainer',
+      category: 'Freelance',
+      paymentMethod: 'Bank Transfer',
+      date: '2026-12-14',
+      time: '14:20',
+      notes: 'December product design retainer',
+    },
+    {
+      id: 'tx-zara-09',
+      ownerId,
+      type: 'expense',
+      amount: 4990,
+      title: 'Zara Phoenix Mall',
+      category: 'Shopping',
+      paymentMethod: 'Credit Card',
+      date: '2026-12-09',
+      time: '19:05',
+      notes: 'Winter blazer and essentials',
+    },
+    {
+      id: 'tx-rent-03',
+      ownerId,
+      type: 'expense',
+      amount: 16000,
+      title: 'Apartment Rent',
+      category: 'Rent & Home',
+      paymentMethod: 'Bank Transfer',
+      date: '2026-12-03',
+      time: '11:00',
+      notes: 'December share for 2BHK in Bandra West',
+    },
+    {
+      id: 'tx-salary-01',
+      ownerId,
+      type: 'income',
+      amount: 70000,
+      title: 'Monthly Salary',
+      category: 'Salary',
+      paymentMethod: 'Bank Transfer',
+      date: '2026-12-01',
+      time: '10:00',
+      notes: 'Net salary credit',
+    },
+    {
+      id: 'tx-cafe-11',
+      ownerId,
+      type: 'expense',
+      amount: 10000,
+      title: 'Dining & Team Outings',
+      category: 'Food & Dining',
+      paymentMethod: 'Credit Card',
+      date: '2026-12-11',
+      time: '21:15',
+      notes: 'Weekend brunch, coffee, and family dinner',
+    },
+    {
+      id: 'tx-myntra-07',
+      ownerId,
+      type: 'expense',
+      amount: 2900,
+      title: 'Myntra Winter Wear',
+      category: 'Shopping',
+      paymentMethod: 'Debit Card',
+      date: '2026-12-07',
+      time: '16:45',
+      notes: 'Running shoes and home decor',
+    },
+    {
+      id: 'tx-uber-06',
+      ownerId,
+      type: 'expense',
+      amount: 2090,
+      title: 'Uber & Fuel',
+      category: 'Transportation',
+      paymentMethod: 'UPI',
+      date: '2026-12-06',
+      time: '13:10',
+      notes: 'Airport cab and petrol refill',
+    },
+    {
+      id: 'tx-power-05',
+      ownerId,
+      type: 'expense',
+      amount: 3076,
+      title: 'Tata Power & Health',
+      category: 'Bills & Utilities',
+      paymentMethod: 'UPI',
+      date: '2026-12-05',
+      time: '08:50',
+      notes: 'Electricity bill and pharmacy refill',
+    },
+  ];
+}
+
+export function createStarterBudgets(ownerId: string): BudgetRecord[] {
+  return [
+    { id: 'b-food', ownerId, category: 'Food & Dining', limit: 12000, period: 'monthly' },
+    { id: 'b-shopping', ownerId, category: 'Shopping', limit: 10000, period: 'monthly' },
+    { id: 'b-transport', ownerId, category: 'Transportation', limit: 5000, period: 'monthly' },
+    { id: 'b-rent', ownerId, category: 'Rent & Home', limit: 18000, period: 'monthly' },
+    { id: 'b-bills', ownerId, category: 'Bills & Utilities', limit: 6000, period: 'monthly' },
+    { id: 'b-groceries', ownerId, category: 'Groceries', limit: 9000, period: 'monthly' },
+  ];
+}
+
+export function createStarterGoals(ownerId: string): SavingsGoalRecord[] {
+  return [
+    {
+      id: 'g-emergency',
+      ownerId,
+      name: 'Emergency Fund',
+      targetAmount: 300000,
+      currentAmount: 184520,
+      deadline: '2027-06-30',
+    },
+    {
+      id: 'g-ladakh',
+      ownerId,
+      name: 'Ladakh Road Trip',
+      targetAmount: 65000,
+      currentAmount: 42000,
+      deadline: '2027-05-15',
+    },
+    {
+      id: 'g-macbook',
+      ownerId,
+      name: 'Laptop Upgrade',
+      targetAmount: 140000,
+      currentAmount: 58000,
+      deadline: '2027-10-01',
+    },
+  ];
+}
+
+export function createStarterRecurring(ownerId: string): RecurringBillRecord[] {
+  return [
+    {
+      id: 'r-rent',
+      ownerId,
+      title: 'Apartment Rent',
+      amount: 16000,
+      category: 'Rent & Home',
+      dueDay: 3,
+      paymentMethod: 'Bank Transfer',
+      active: true,
+    },
+    {
+      id: 'r-jio',
+      ownerId,
+      title: 'JioFiber Broadband',
+      amount: 1179,
+      category: 'Bills & Utilities',
+      dueDay: 15,
+      paymentMethod: 'UPI',
+      active: true,
+    },
+    {
+      id: 'r-power',
+      ownerId,
+      title: 'Tata Power Electricity',
+      amount: 2450,
+      category: 'Bills & Utilities',
+      dueDay: 22,
+      paymentMethod: 'UPI',
+      active: true,
+    },
+    {
+      id: 'r-gym',
+      ownerId,
+      title: 'Cult.fit Membership',
+      amount: 1499,
+      category: 'Health',
+      dueDay: 1,
+      paymentMethod: 'Credit Card',
+      active: true,
+    },
+  ];
+}

@@ -1,0 +1,6 @@
+{
+  "name": "PaisaFlow",
+  "description": "Manage money and live better — personal expense tracking, budgets, and spending insights for India (INR).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
