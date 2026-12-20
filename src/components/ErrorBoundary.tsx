@@ -14,14 +14,24 @@ export class ErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false, message: '' };
 
   static getDerivedStateFromError(error: Error): State {
-    let readable = error.message || 'An unexpected error occurred.';
+    let readable = 'An unexpected error occurred. Please try again.';
     try {
-      const parsed = JSON.parse(error.message) as { error?: string; path?: string };
+      const parsed = JSON.parse(error.message) as { error?: string };
       if (parsed && parsed.error) {
-        readable = `${parsed.error}${parsed.path ? ` (${parsed.path})` : ''}`;
+        if (parsed.error.includes('permission') || parsed.error.includes('PERMISSION_DENIED')) {
+          readable = 'You do not have permission to access this data. Please sign in again.';
+        } else if (parsed.error.toLowerCase().includes('quota')) {
+          readable = 'Daily database limit reached. Please try again after quota resets.';
+        } else if (parsed.error.toLowerCase().includes('offline')) {
+          readable = 'You appear to be offline. Reconnect and try again.';
+        } else {
+          readable = 'Could not complete your request right now. Please try again.';
+        }
       }
     } catch {
-      // Plain error message
+      if (error.message && error.message.length < 180) {
+        readable = error.message;
+      }
     }
     return { hasError: true, message: readable };
   }

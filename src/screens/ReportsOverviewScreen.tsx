@@ -57,15 +57,19 @@ export function ReportsOverviewScreen() {
       ];
     }
     const copy = HISTORICAL_MONTHS.map((m) => ({ ...m }));
-    if (stats.expense > 0 || stats.income > 0) {
-      copy[copy.length - 1] = {
-        label: 'Dec',
+    const shortLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthNum = Number(selectedMonth.split('-')[1]);
+    const targetLabel = monthNum >= 1 && monthNum <= 12 ? shortLabels[monthNum - 1] : '';
+    const matchIdx = copy.findIndex((m) => m.label === targetLabel);
+    if (matchIdx >= 0 && (stats.expense > 0 || stats.income > 0)) {
+      copy[matchIdx] = {
+        label: targetLabel,
         income: stats.income,
         expense: stats.expense,
       };
     }
     return copy;
-  }, [period, stats.income, stats.expense]);
+  }, [period, stats.income, stats.expense, selectedMonth]);
 
   const chartPoints = useMemo(() => {
     const values = series.map((s) => s.expense);

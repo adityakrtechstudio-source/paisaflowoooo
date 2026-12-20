@@ -1,9 +1,10 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AlertTriangle, Plus, Trash2, X } from 'lucide-react';
 import { CATEGORY_STYLES } from '../components/CategoryMeta';
 import { usePaisaFlow } from '../context/PaisaFlowContext';
+import { DEFAULT_REFERENCE_DATE } from '../data/seedData';
 import type { BudgetPeriod, BudgetRecord, ExpenseCategory } from '../types';
-import { formatFullMonthYear, formatMoney } from '../utils/format';
+import { formatFullMonthYear, formatMoney, getRemainingDaysInMonth } from '../utils/format';
 import { EXPENSE_CATEGORIES } from '../utils/validation';
 import { translateCategory } from '../utils/i18n';
 
@@ -72,15 +73,38 @@ export function BudgetOverviewScreen() {
     setModalOpen(true);
   };
 
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setModalOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [modalOpen]);
+
+  const remainingDays = useMemo(
+    () => getRemainingDaysInMonth(selectedMonth, DEFAULT_REFERENCE_DATE),
+    [selectedMonth]
+  );
+
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    const err = await saveBudget(category, Number(limitStr), 'monthly', editingBudget?.id);
-    if (err) {
-      setFormError(err);
-      return;
+    try {
+      const err = await saveBudget(
+        category,
+        Number(limitStr),
+        editingBudget?.period ?? 'monthly',
+        editingBudget?.id
+      );
+      if (err) {
+        setFormError(err);
+        return;
+      }
+      setModalOpen(false);
+    } catch {
+      setFormError('Could not save budget. Please try again.');
     }
-    setModalOpen(false);
   };
 
   return (
@@ -189,7 +213,8 @@ export function BudgetOverviewScreen() {
               <span className="text-xs tabular-nums leading-relaxed">
                 {formatMoney(topAlert.spent, profile.currency)} spent of{' '}
                 {formatMoney(topAlert.displayLimit, profile.currency)}{' '}
-                {period === 'monthly' ? 'monthly' : 'weekly'} budget with 13 days left.
+                {period === 'monthly' ? 'monthly' : 'weekly'} budget
+                {remainingDays > 0 ? ` with ${remainingDays} day${remainingDays === 1 ? '' : 's'} left.` : '.'}
               </span>
             </div>
           </div>
@@ -303,6 +328,9 @@ export function BudgetOverviewScreen() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="budget-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setModalOpen(false);
+          }}
         >
           <form
             onSubmit={(e) => void handleSave(e)}

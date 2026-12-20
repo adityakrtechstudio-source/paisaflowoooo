@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronRight, Download, Share, Smartphone, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
@@ -9,6 +9,15 @@ interface PWAInstallButtonProps {
 export function PWAInstallButton({ variant = 'button' }: PWAInstallButtonProps) {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
+
+  useEffect(() => {
+    if (!showGuide) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowGuide(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [showGuide]);
 
   if (isInstalled) {
     return null;
@@ -84,6 +93,9 @@ export function PWAInstallButton({ variant = 'button' }: PWAInstallButtonProps) 
           role="dialog"
           aria-modal="true"
           aria-labelledby="install-guide-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowGuide(false);
+          }}
         >
           <div className="w-full max-w-sm rounded-xl bg-light-background dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-5 flex flex-col gap-4 shadow-xl animate-slide-up">
             <div className="flex items-center justify-between">

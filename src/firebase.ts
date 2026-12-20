@@ -48,14 +48,12 @@ export function handleFirestoreError(
     path,
     authInfo: {
       userId: user?.uid,
-      email: user?.email,
       emailVerified: user?.emailVerified,
       isAnonymous: user?.isAnonymous,
       tenantId: user?.tenantId,
       providerInfo:
         user?.providerData?.map((p) => ({
           providerId: p.providerId,
-          email: p.email,
         })) ?? [],
     },
   };

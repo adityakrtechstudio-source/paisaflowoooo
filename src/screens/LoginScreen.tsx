@@ -5,8 +5,8 @@ import { usePaisaFlow } from '../context/PaisaFlowContext';
 export function LoginScreen() {
   const { navigate, signInWithGoogle, enterPreviewMode, isAuthBusy, authError, clearAuthError } =
     usePaisaFlow();
-  const [identifier, setIdentifier] = useState('priya.nair@paisaflow.in');
-  const [password, setPassword] = useState('paisaflow2026');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 

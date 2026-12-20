@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   Calendar as CalendarIcon,
@@ -50,6 +50,34 @@ export function HomeDashboardScreen() {
   const [selectedDay, setSelectedDay] = useState(DEFAULT_REFERENCE_DATE);
   const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number | null>(null);
   const [seeding, setSeeding] = useState(false);
+
+  const monthMenuRef = useRef<HTMLDivElement>(null);
+  const notifMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!monthOpen && !notifOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (monthOpen && monthMenuRef.current && !monthMenuRef.current.contains(target)) {
+        setMonthOpen(false);
+      }
+      if (notifOpen && notifMenuRef.current && !notifMenuRef.current.contains(target)) {
+        setNotifOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMonthOpen(false);
+        setNotifOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [monthOpen, notifOpen]);
 
   const monthTransactions = useMemo(() => {
     const filtered = transactions.filter((t) => t.date.startsWith(selectedMonth));
@@ -124,11 +152,25 @@ export function HomeDashboardScreen() {
     });
   }, [topCategories, totals.expense]);
 
+  const activeMonthLabel = useMemo(() => {
+    const labelMap: Record<string, string> = {
+      '2026-09': 'Sep',
+      '2026-10': 'Oct',
+      '2026-11': 'Nov',
+      '2026-12': 'Dec',
+    };
+    return labelMap[selectedMonth] ?? formatMonthYear(selectedMonth).split(' ')[0];
+  }, [selectedMonth]);
+
   const barData = useMemo(() => {
     const base = HISTORICAL_MONTHS.slice(-4).map((m) => ({ ...m }));
-    const decIdx = base.findIndex((m) => m.label === 'Dec');
-    if (decIdx >= 0 && selectedMonth === '2026-12' && (monthTotals.income > 0 || monthTotals.expense > 0)) {
-      base[decIdx] = { label: 'Dec', income: monthTotals.income, expense: monthTotals.expense };
+    const activeIdx = base.findIndex((m) => m.label === activeMonthLabel);
+    if (activeIdx >= 0 && (monthTotals.income > 0 || monthTotals.expense > 0)) {
+      base[activeIdx] = {
+        label: activeMonthLabel,
+        income: monthTotals.income,
+        expense: monthTotals.expense,
+      };
     }
     const maxVal = Math.max(1, ...base.flatMap((m) => [m.income, m.expense]));
     return base.map((m) => ({
@@ -136,7 +178,7 @@ export function HomeDashboardScreen() {
       incomePct: Math.max(6, Math.round((m.income / maxVal) * 100)),
       expensePct: Math.max(6, Math.round((m.expense / maxVal) * 100)),
     }));
-  }, [monthTotals.income, monthTotals.expense, selectedMonth]);
+  }, [activeMonthLabel, monthTotals.income, monthTotals.expense]);
 
   const alerts = useMemo(() => {
     const list: Array<{ title: string; detail: string }> = [];
@@ -251,7 +293,7 @@ export function HomeDashboardScreen() {
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative">
           {/* Month & Day Selector */}
-          <div className="relative">
+          <div ref={monthMenuRef} className="relative">
             <button
               type="button"
               onClick={() => {
@@ -445,7 +487,7 @@ export function HomeDashboardScreen() {
           />
 
           {/* Notifications Trigger */}
-          <div className="relative">
+          <div ref={notifMenuRef} className="relative">
             <button
               type="button"
               onClick={() => {
@@ -818,7 +860,7 @@ export function HomeDashboardScreen() {
                 </div>
                 <span
                   className={`text-xs font-semibold ${
-                    idx === barData.length - 1
+                    m.label === activeMonthLabel
                       ? 'text-light-on-surface dark:text-dark-on-surface'
                       : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
                   }`}

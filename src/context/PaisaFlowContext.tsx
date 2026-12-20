@@ -48,7 +48,7 @@ import type {
   UserProfileRecord,
 } from '../types';
 import { LANGUAGE_META, TRANSLATIONS, type Translations } from '../utils/i18n';
-import { makeSafeDocId, validateBudget, validateGoal, validateTransaction } from '../utils/validation';
+import { makeSafeDocId, validateBudget, validateGoal, validateRecurringBill, validateTransaction } from '../utils/validation';
 
 interface LocalStateSnapshot {
   transactions: TransactionRecord[];
@@ -268,7 +268,9 @@ export function PaisaFlowProvider({ children }: { children: ReactNode }) {
       setUser(currentUser);
       setAuthReady(true);
       if (currentUser) {
-        void ensureUserProfileDoc(currentUser);
+        void ensureUserProfileDoc(currentUser).catch(() => {
+          setAuthError('Could not initialize your profile. Please check your connection and try again.');
+        });
       } else {
         setCloudProfile(null);
         setCloudTransactions([]);
@@ -446,10 +448,26 @@ export function PaisaFlowProvider({ children }: { children: ReactNode }) {
           handleFirestoreError(err, OperationType.UPDATE, path);
         }
       } else {
-        setLocalState((prev) => ({
-          ...prev,
-          profile: { ...prev.profile, ...patch },
-        }));
+        setLocalState((prev) => {
+          const nextProfile: UserProfileRecord = { ...prev.profile };
+          if (typeof patch.displayName === 'string') {
+            nextProfile.displayName = patch.displayName.trim().slice(0, 80) || 'PaisaFlow User';
+          }
+          if (typeof patch.phone === 'string') {
+            nextProfile.phone = patch.phone.trim().slice(0, 24);
+          }
+          if (patch.currency) nextProfile.currency = patch.currency;
+          if (patch.theme) nextProfile.theme = patch.theme;
+          if (typeof patch.pinEnabled === 'boolean') nextProfile.pinEnabled = patch.pinEnabled;
+          if (
+            typeof patch.monthlyBudgetLimit === 'number' &&
+            Number.isFinite(patch.monthlyBudgetLimit) &&
+            patch.monthlyBudgetLimit >= 0
+          ) {
+            nextProfile.monthlyBudgetLimit = Math.min(patch.monthlyBudgetLimit, 100000000);
+          }
+          return { ...prev, profile: nextProfile };
+        });
       }
     },
     [user]
@@ -718,10 +736,16 @@ export function PaisaFlowProvider({ children }: { children: ReactNode }) {
 
   const saveRecurring = useCallback(
     async (input: Omit<RecurringBillRecord, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>): Promise<string | null> => {
-      if (!input.title.trim()) return 'Enter a bill title.';
-      if (!Number.isFinite(input.amount) || input.amount <= 0) return 'Enter a valid amount.';
+      const error = validateRecurringBill(input);
+      if (error) return error;
+
       const dueDay = Math.min(31, Math.max(1, Math.round(input.dueDay)));
-      const clean = { ...input, title: input.title.trim().slice(0, 80), amount: Math.round(input.amount), dueDay };
+      const clean = {
+        ...input,
+        title: input.title.trim().slice(0, 80),
+        amount: Math.round(input.amount),
+        dueDay,
+      };
       if (user) {
         const id = makeSafeDocId('bill');
         const path = `users/${user.uid}/recurring/${id}`;
@@ -735,7 +759,8 @@ export function PaisaFlowProvider({ children }: { children: ReactNode }) {
           showToast('Recurring bill added');
           return null;
         } catch (err) {
-          handleFirestoreError(err, OperationType.CREATE, path);
+          console.error('Failed to save recurring bill:', err);
+          return 'Could not save recurring bill. Please try again.';
         }
       } else {
         const id = makeSafeDocId('bill');
@@ -758,7 +783,8 @@ export function PaisaFlowProvider({ children }: { children: ReactNode }) {
           await deleteDoc(doc(db, path));
           showToast('Bill removed');
         } catch (err) {
-          handleFirestoreError(err, OperationType.DELETE, path);
+          console.error('Failed to delete recurring bill:', err);
+          showToast('Could not remove bill. Please try again.');
         }
       } else {
         setLocalState((prev) => ({
@@ -774,6 +800,12 @@ export function PaisaFlowProvider({ children }: { children: ReactNode }) {
   // Explicit user-triggered starter pack seeding for newly signed-in cloud accounts
   const loadSampleDataIntoCloud = useCallback(async () => {
     if (!user) return;
+    try {
+      await ensureUserProfileDoc(user);
+    } catch {
+      showToast('Could not prepare your profile. Please try again.');
+      return;
+    }
     const batch = writeBatch(db);
     const sampleTx = createStarterTransactions(user.uid).slice(0, 6);
     const sampleBudgets = createStarterBudgets(user.uid).slice(0, 3);

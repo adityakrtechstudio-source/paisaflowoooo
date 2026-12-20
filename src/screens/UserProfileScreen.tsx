@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   ChevronRight,
   HelpCircle,
@@ -56,6 +56,17 @@ export function UserProfileScreen() {
   const [billMethod, setBillMethod] = useState<PaymentMethod>('UPI');
   const [drawerError, setDrawerError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!drawer) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setDrawer(null);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [drawer]);
+
   const cycleCurrency = () => {
     const idx = CURRENCIES.indexOf(profile.currency);
     const next: CurrencyCode = CURRENCIES[(idx + 1) % CURRENCIES.length];
@@ -66,33 +77,53 @@ export function UserProfileScreen() {
   const handleAddGoal = async (e: FormEvent) => {
     e.preventDefault();
     setDrawerError(null);
-    const err = await saveGoal(goalName, Number(goalTarget), Number(goalSaved || '0'), goalDeadline);
-    if (err) {
-      setDrawerError(err);
+    const targetNum = Number(goalTarget);
+    const savedNum = Number(goalSaved || '0');
+    if (!Number.isFinite(targetNum) || !Number.isFinite(savedNum)) {
+      setDrawerError('Enter valid numeric amounts for your savings goal.');
       return;
     }
-    setGoalName('');
-    setGoalTarget('');
-    setGoalSaved('');
+    try {
+      const err = await saveGoal(goalName, targetNum, savedNum, goalDeadline);
+      if (err) {
+        setDrawerError(err);
+        return;
+      }
+      setGoalName('');
+      setGoalTarget('');
+      setGoalSaved('');
+    } catch {
+      setDrawerError('Could not save this goal right now. Please try again.');
+    }
   };
 
   const handleAddBill = async (e: FormEvent) => {
     e.preventDefault();
     setDrawerError(null);
-    const err = await saveRecurring({
-      title: billTitle,
-      amount: Number(billAmount),
-      category: billCat,
-      dueDay: Number(billDay),
-      paymentMethod: billMethod,
-      active: true,
-    });
-    if (err) {
-      setDrawerError(err);
+    const amountNum = Number(billAmount);
+    const dueDayNum = Number(billDay);
+    if (!Number.isFinite(amountNum) || !Number.isFinite(dueDayNum)) {
+      setDrawerError('Enter a valid amount and due day (1–31).');
       return;
     }
-    setBillTitle('');
-    setBillAmount('');
+    try {
+      const err = await saveRecurring({
+        title: billTitle,
+        amount: amountNum,
+        category: billCat,
+        dueDay: dueDayNum,
+        paymentMethod: billMethod,
+        active: true,
+      });
+      if (err) {
+        setDrawerError(err);
+        return;
+      }
+      setBillTitle('');
+      setBillAmount('');
+    } catch {
+      setDrawerError('Could not save this recurring bill right now. Please try again.');
+    }
   };
 
   return (
@@ -169,7 +200,7 @@ export function UserProfileScreen() {
             className="hidden lg:inline-flex items-center justify-center gap-2 w-full min-h-[48px] px-6 rounded-full bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container text-sm font-semibold hover:opacity-90 transition-opacity"
           >
             <LogOut className="w-5 h-5" aria-hidden="true" />
-            Log Out
+            {t.logOut}
           </button>
         </div>
 
@@ -310,6 +341,9 @@ export function UserProfileScreen() {
           className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDrawer(null);
+          }}
         >
           <div className="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-xl bg-light-background dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-5 flex flex-col gap-4 shadow-xl animate-slide-up">
             <div className="flex items-center justify-between">

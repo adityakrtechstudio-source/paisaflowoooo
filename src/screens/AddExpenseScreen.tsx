@@ -6,6 +6,8 @@ import { DEFAULT_REFERENCE_DATE } from '../data/seedData';
 import type { PaymentMethod, TransactionCategory, TransactionType } from '../types';
 import {
   CURRENCY_META,
+  convertFromInr,
+  convertToInr,
 } from '../utils/format';
 import {
   EXPENSE_CATEGORIES,
@@ -28,7 +30,9 @@ export function AddExpenseScreen() {
   } = usePaisaFlow();
 
   const [type, setType] = useState<TransactionType>(editingTx?.type ?? draftTxType);
-  const [amountStr, setAmountStr] = useState(editingTx ? String(editingTx.amount) : '');
+  const [amountStr, setAmountStr] = useState(() =>
+    editingTx ? String(convertFromInr(editingTx.amount, profile.currency)) : ''
+  );
   const [title, setTitle] = useState(editingTx?.title ?? '');
   const [category, setCategory] = useState<TransactionCategory>(
     editingTx?.category ?? (draftTxType === 'income' ? 'Salary' : 'Groceries')
@@ -39,6 +43,19 @@ export function AddExpenseScreen() {
   const [notes, setNotes] = useState(editingTx?.notes ?? '');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (editingTx) {
+      setType(editingTx.type);
+      setAmountStr(String(convertFromInr(editingTx.amount, profile.currency)));
+      setTitle(editingTx.title);
+      setCategory(editingTx.category);
+      setPaymentMethod(editingTx.paymentMethod);
+      setDate(editingTx.date);
+      setTime(editingTx.time);
+      setNotes(editingTx.notes);
+    }
+  }, [editingTx, profile.currency]);
 
   useEffect(() => {
     const allowed = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
@@ -54,8 +71,12 @@ export function AddExpenseScreen() {
     e.preventDefault();
     setError(null);
     const parsedAmount = Number(amountStr);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      setError('Enter a valid amount greater than zero.');
+      return;
+    }
     // Convert display currency input back to base INR if user switched currency
-    const inrAmount = parsedAmount / CURRENCY_META[profile.currency].rateFromInr;
+    const inrAmount = convertToInr(parsedAmount, profile.currency);
 
     setSubmitting(true);
     try {
@@ -77,6 +98,8 @@ export function AddExpenseScreen() {
         return;
       }
       navigate(previousScreen === 'add-expense' ? 'home' : previousScreen);
+    } catch {
+      setError('Could not save transaction. Please try again.');
     } finally {
       setSubmitting(false);
     }
